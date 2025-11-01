@@ -1,0 +1,44 @@
+{
+  "name": "diskclean-cli",
+  "version": "1.0.0",
+  "description": "macOS Disk Storage Management CLI with beautiful HTML reports",
+  "main": "diskclean.js",
+  "publisher": "mohanchinnappan",
+  "bin": {
+    "diskclean": "./diskclean.js"
+  },
+  "scripts": {
+    "start": "node diskclean.js",
+    "test": "node diskclean.js scan --directory ~/Downloads --min-size 50"
+  },
+  "keywords": [
+    "disk",
+    "storage",
+    "cleanup",
+    "macos",
+    "cli",
+    "management",
+    "files",
+    "large-files",
+    "disk-space"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "dependencies": {
+    "commander": "^11.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mchinnappan100/diskclean-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mchinnappan100/diskclean-cli/issues"
+  },
+  "homepage": "https://github.com/mchinnappan100/diskclean-cli#readme",
+  "os": [
+    "darwin"
+  ]
+}
