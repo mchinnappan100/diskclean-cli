@@ -1,12 +1,13 @@
 {
   "name": "diskclean-cli",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "macOS Disk Storage Management CLI with beautiful HTML reports",
   "main": "diskclean.js",
   "publisher": "mohanchinnappan",
   "bin": {
     "diskclean": "./diskclean.js"
   },
+  
   "scripts": {
     "start": "node diskclean.js",
     "test": "node diskclean.js scan --directory ~/Downloads --min-size 50"

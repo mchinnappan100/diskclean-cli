@@ -18,6 +18,10 @@
 - 🎯 **File Type Analysis** - See which file types consume the most space
 - 💡 **Smart Suggestions** - Get actionable cleanup recommendations
 
+## 📸  Screenshots
+
+![KPI](https://raw.githubusercontent.com/mchinnappan100/npmjs-images/main/diskclean/disk-clean-1.png)
+
 ## 📦 Installation
 
 ### Prerequisites
@@ -445,7 +449,6 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 - 🐛 **Issues**: [GitHub Issues](https://github.com/mchinnappan100/diskclean-cli/issues)
 - 💬 **Discussions**: [GitHub Discussions](https://github.com/mchinnappan100/diskclean-cli/discussions)
-- 📧 **Email**: your.email@example.com
 
 ## 🔗 Related Tools
 

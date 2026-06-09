@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disk Storage Report - 6/9/2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/x-icon" href="https://mohan-chinnappan-n5.github.io/dfv/img/mc_favIcon.ico" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .stat-card { transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-4px); }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100">
+    <div class="min-h-screen p-8">
+        <!-- Header -->
+        <header class="mb-12">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-4xl font-bold text-white mb-2">💾 Disk Storage Report</h1>
+                    <p class="text-gray-400">Generated on 6/9/2026, 3:59:17 PM</p>
+                    <p class="text-gray-400">Scan path: <code class="text-blue-400">/Users/mchinnappan</code></p>
+                </div>
+                <div class="text-right">
+                    <button onclick="downloadCSV()" class="bg-green-600 hover:bg-green-700 px-6 py-3 rounded-lg font-semibold transition">
+                        📊 Download CSV Report
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div class="stat-card bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-blue-100 text-sm font-semibold">DISK SIZE</span>
+                    <span class="text-3xl">💿</span>
+                </div>
+                <div class="text-3xl font-bold text-white mb-1">228.27 GB</div>
+                <div class="text-blue-100 text-sm">Total capacity</div>
+            </div>
+
+            <div class="stat-card bg-gradient-to-br from-red-500 to-red-700 rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-red-100 text-sm font-semibold">USED SPACE</span>
+                    <span class="text-3xl">📊</span>
+                </div>
+                <div class="text-3xl font-bold text-white mb-1">226.8 GB</div>
+                <div class="text-red-100 text-sm">99% utilized</div>
+            </div>
+
+            <div class="stat-card bg-gradient-to-br from-green-500 to-green-700 rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-green-100 text-sm font-semibold">AVAILABLE</span>
+                    <span class="text-3xl">✅</span>
+                </div>
+                <div class="text-3xl font-bold text-white mb-1">1.48 GB</div>
+                <div class="text-green-100 text-sm">Free space</div>
+            </div>
+
+            <div class="stat-card bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-purple-100 text-sm font-semibold">CLEANABLE</span>
+                    <span class="text-3xl">🗑️</span>
+                </div>
+                <div class="text-3xl font-bold text-white mb-1">8.52 GB</div>
+                <div class="text-purple-100 text-sm">42 files found</div>
+            </div>
+        </div>
+
+        <!-- Disk Usage Bar -->
+        <div class="bg-gray-800 rounded-xl p-6 mb-8 border border-gray-700">
+            <h2 class="text-xl font-bold text-white mb-4">📊 Disk Usage Breakdown</h2>
+            <canvas id="diskBarChart" height="60"></canvas>
+            <div class="flex gap-6 mt-4 text-sm text-gray-400">
+                <span class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-sm bg-red-500"></span>Used (226.8 GB — 99%)</span>
+                <span class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-sm bg-purple-500"></span>Cleanable (8.52 GB)</span>
+                <span class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-sm bg-green-500"></span>Available (1.48 GB)</span>
+            </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="bg-gray-800 rounded-xl p-6 mb-8 border border-gray-700">
+            <h2 class="text-xl font-bold text-white mb-4">🔍 Filter Options</h2>
+            <div class="flex gap-4 items-center">
+                <label class="text-gray-300">Show files older than:</label>
+                <select id="ageFilter" onchange="filterFiles()" class="bg-gray-700 text-white px-4 py-2 rounded-lg border border-gray-600">
+                    <option value="0" selected>All files</option>
+                    <option value="3" >3 months</option>
+                    <option value="6" >6 months</option>
+                    <option value="12" >12 months</option>
+                    <option value="24" >24 months</option>
+                </select>
+                <span id="visibleCount" class="text-gray-400 text-sm">42 files shown</span>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <h2 class="text-xl font-bold text-white mb-4">📁 Storage by File Type</h2>
+                <canvas id="fileTypeChart"></canvas>
+            </div>
+
+            <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <h2 class="text-xl font-bold text-white mb-4">📅 File Age Distribution</h2>
+                <canvas id="ageChart"></canvas>
+            </div>
+        </div>
+
+        <!-- File Type Statistics -->
+        <div class="bg-gray-800 rounded-xl p-6 mb-8 border border-gray-700">
+            <h2 class="text-xl font-bold text-white mb-4">📋 File Type Statistics</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="text-left py-3 px-4 text-gray-400 font-semibold">Extension</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Count</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Total Size</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">no extension</td>
+                                <td class="py-3 px-4 text-right text-gray-300">14</td>
+                                <td class="py-3 px-4 text-right text-gray-300">2.15 GB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 25.25%"></div>
+                                        </div>
+                                        <span class="text-gray-300">25.25%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.zst</td>
+                                <td class="py-3 px-4 text-right text-gray-300">1</td>
+                                <td class="py-3 px-4 text-right text-gray-300">2.05 GB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 24.06%"></div>
+                                        </div>
+                                        <span class="text-gray-300">24.06%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.zip</td>
+                                <td class="py-3 px-4 text-right text-gray-300">11</td>
+                                <td class="py-3 px-4 text-right text-gray-300">1.2 GB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 14.07%"></div>
+                                        </div>
+                                        <span class="text-gray-300">14.07%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.raw</td>
+                                <td class="py-3 px-4 text-right text-gray-300">1</td>
+                                <td class="py-3 px-4 text-right text-gray-300">1021.92 MB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 11.71%"></div>
+                                        </div>
+                                        <span class="text-gray-300">11.71%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.dmg</td>
+                                <td class="py-3 px-4 text-right text-gray-300">4</td>
+                                <td class="py-3 px-4 text-right text-gray-300">604.3 MB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 6.93%"></div>
+                                        </div>
+                                        <span class="text-gray-300">6.93%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.body</td>
+                                <td class="py-3 px-4 text-right text-gray-300">3</td>
+                                <td class="py-3 px-4 text-right text-gray-300">548.64 MB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 6.29%"></div>
+                                        </div>
+                                        <span class="text-gray-300">6.29%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.asar</td>
+                                <td class="py-3 px-4 text-right text-gray-300">3</td>
+                                <td class="py-3 px-4 text-right text-gray-300">447.28 MB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 5.13%"></div>
+                                        </div>
+                                        <span class="text-gray-300">5.13%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.wasm</td>
+                                <td class="py-3 px-4 text-right text-gray-300">2</td>
+                                <td class="py-3 px-4 text-right text-gray-300">215.54 MB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 2.47%"></div>
+                                        </div>
+                                        <span class="text-gray-300">2.47%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.json</td>
+                                <td class="py-3 px-4 text-right text-gray-300">1</td>
+                                <td class="py-3 px-4 text-right text-gray-300">142.92 MB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 1.64%"></div>
+                                        </div>
+                                        <span class="text-gray-300">1.64%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.bin</td>
+                                <td class="py-3 px-4 text-right text-gray-300">1</td>
+                                <td class="py-3 px-4 text-right text-gray-300">112.73 MB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 1.29%"></div>
+                                        </div>
+                                        <span class="text-gray-300">1.29%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                                <td class="py-3 px-4 text-blue-400 font-mono">.node</td>
+                                <td class="py-3 px-4 text-right text-gray-300">1</td>
+                                <td class="py-3 px-4 text-right text-gray-300">101.18 MB</td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <div class="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500" style="width: 1.16%"></div>
+                                        </div>
+                                        <span class="text-gray-300">1.16%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                          
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Large Files List -->
+        <div class="bg-gray-800 rounded-xl p-6 mb-8 border border-gray-700">
+            <h2 class="text-xl font-bold text-white mb-4">📦 Large Files (Top 42)</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="text-left py-3 px-4 text-gray-400 font-semibold">#</th>
+                            <th class="text-left py-3 px-4 text-gray-400 font-semibold">File Path</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Disk Size</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Logical Size</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Modified</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Age (days)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="69">
+                                <td class="py-3 px-4 text-gray-400">1</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img.zst</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">2.05 GB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">2.05 GB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">3/31/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">69</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="67">
+                                <td class="py-3 px-4 text-gray-400">2</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">1021.92 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">1 TB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">4/3/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">67</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="348">
+                                <td class="py-3 px-4 text-gray-400">3</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/com.electron.ollama.ShipIt/update.5z5VICA/Ollama.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">277.45 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">277.45 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/26/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">348</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="407">
+                                <td class="py-3 px-4 text-gray-400">4</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/pip/http-v2/8/3/8/b/8/838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">240.89 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">240.89 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">4/28/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">407</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="370">
+                                <td class="py-3 px-4 text-gray-400">5</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Resources/app.asar</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">240.3 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">240.3 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/4/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">370</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="70">
+                                <td class="py-3 px-4 text-gray-400">6</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Application Support/Claude/claude-code-vm/2.1.87/claude</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">217.88 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">217.88 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">3/30/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">70</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="406">
+                                <td class="py-3 px-4 text-gray-400">7</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/pip/http-v2/0/c/b/c/9/0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">207.65 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">207.65 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">4/29/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">406</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="354">
+                                <td class="py-3 px-4 text-gray-400">8</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-x64.dmg</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">192.8 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">192.79 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/20/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">354</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="354">
+                                <td class="py-3 px-4 text-gray-400">9</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-arm64.dmg</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">187.5 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">187.5 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/20/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">354</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="0">
+                                <td class="py-3 px-4 text-gray-400">10</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/ollama/updates/dc61948df9e198784183c0b9fc8e1e4ca32372c21548172c0a4ba7a98dbdc04a/Ollama-darwin.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">169.03 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">169.03 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/8/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">0</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="0">
+                                <td class="py-3 px-4 text-gray-400">11</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/com.microsoft.VSCode.ShipIt/update.1PUO7qc/Visual Studio Code.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">167.24 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">167.24 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/9/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">0</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="370">
+                                <td class="py-3 px-4 text-gray-400">12</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/rest_app/MC-API-Tester-darwin-x64/MC-API-Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">160.24 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">160.24 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/4/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">370</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="259">
+                                <td class="py-3 px-4 text-gray-400">13</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">152.92 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">152.92 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/23/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">259</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="9">
+                                <td class="py-3 px-4 text-gray-400">14</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">150.48 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">150.48 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">5/30/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">9</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="37">
+                                <td class="py-3 px-4 text-gray-400">15</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">149.41 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">149.41 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">5/3/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">37</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="280">
+                                <td class="py-3 px-4 text-gray-400">16</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/newloader/dist/mac/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">145.29 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">145.29 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/2/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">280</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="72">
+                                <td class="py-3 px-4 text-gray-400">17</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/rag-vectors/linux-kernel.json</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">142.92 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">142.92 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">3/29/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">72</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="370">
+                                <td class="py-3 px-4 text-gray-400">18</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">142.92 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">142.92 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/4/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">370</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="259">
+                                <td class="py-3 px-4 text-gray-400">19</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">137.87 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">137.86 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/23/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">259</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="280">
+                                <td class="py-3 px-4 text-gray-400">20</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/newloader/dist/mac-arm64/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">130.96 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">130.96 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/2/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">280</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="368">
+                                <td class="py-3 px-4 text-gray-400">21</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/sf-dashboard/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">130.96 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">130.96 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/6/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">368</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="37">
+                                <td class="py-3 px-4 text-gray-400">22</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Application Support/Google/Chrome/component_crx_cache/1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">122.82 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">122.82 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">5/3/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">37</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="357">
+                                <td class="py-3 px-4 text-gray-400">23</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/ms-playwright-go/1.50.1/node</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">115.98 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">115.98 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/17/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">357</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="259">
+                                <td class="py-3 px-4 text-gray-400">24</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1.dmg</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">114.21 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">114.21 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/23/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">259</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="14">
+                                <td class="py-3 px-4 text-gray-400">25</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/SiriTTS/BNNSModels/24G720/30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">112.73 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">—</td>
+                                <td class="py-3 px-4 text-right text-gray-400">5/25/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">14</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="259">
+                                <td class="py-3 px-4 text-gray-400">26</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-mac.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">109.99 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">109.99 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/23/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">259</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="259">
+                                <td class="py-3 px-4 text-gray-400">27</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64.dmg</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">109.79 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">109.79 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/23/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">259</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="1">
+                                <td class="py-3 px-4 text-gray-400">28</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18.wasm</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">107.77 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">107.77 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/8/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">1</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="1">
+                                <td class="py-3 px-4 text-gray-400">29</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18-single.wasm</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">107.76 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">107.76 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/8/2026</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-green-900 text-green-200">1</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="264">
+                                <td class="py-3 px-4 text-gray-400">30</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/electron/28b94bdb863cef7d52905aeb81fad2e7640dfeb8ecae99bbdd42d2555cd6c8ea/electron-v38.1.2-darwin-arm64.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">107.26 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">107.26 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/18/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">264</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="233">
+                                <td class="py-3 px-4 text-gray-400">31</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/electron/feab69b8d914efedcebcd24c4d622eb8dd4b29a55f3ea6130b100bdfa33ed776/electron-v38.3.0-darwin-arm64.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">106.95 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">106.95 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">10/19/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">233</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="288">
+                                <td class="py-3 px-4 text-gray-400">32</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/electron/c1502b845a6271a4ecb2ce895c84efdc1bd165e3d13533bb0648a9cc3c549ff5/electron-v37.2.5-darwin-arm64.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">105.98 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">105.98 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">8/25/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">288</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="298">
+                                <td class="py-3 px-4 text-gray-400">33</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/electron/3358f5de86c2412d156d0b070be4c4149d9cf892105a2f6b8b489ed7aa5012b3/electron-v37.2.6-darwin-arm64.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">105.93 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">105.93 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">8/14/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">298</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="259">
+                                <td class="py-3 px-4 text-gray-400">34</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">105.5 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">105.5 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/23/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">259</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="354">
+                                <td class="py-3 px-4 text-gray-400">35</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/electron/electron-v30.5.1-win32-arm64.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">105.41 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">105.41 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/20/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">354</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="368">
+                                <td class="py-3 px-4 text-gray-400">36</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/electron/7d1e7009d3a04c31455036ceb10f0c60a8276ba51c12a286299194afbd2048bd/electron-v36.4.0-darwin-arm64.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">103.93 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">103.93 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/6/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">368</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="371">
+                                <td class="py-3 px-4 text-gray-400">37</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/electron/9556e50b631cdc58d33fad12d279ee4a01c60586eb7336881d1159b3aba0d561/electron-v36.3.2-darwin-arm64.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">103.93 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">103.93 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/2/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">371</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="371">
+                                <td class="py-3 px-4 text-gray-400">38</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/electron/3fc8b100354a78e048c5a36cd89ea3c5ae19222fb41a8b533daedaae0879fe84/electron-v30.5.1-win32-x64.zip</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">103.79 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">103.79 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">6/2/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">371</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="259">
+                                <td class="py-3 px-4 text-gray-400">39</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">103.49 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">103.49 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/23/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">259</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="259">
+                                <td class="py-3 px-4 text-gray-400">40</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">103.49 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">103.49 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">9/23/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-yellow-900 text-yellow-200">259</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="411">
+                                <td class="py-3 px-4 text-gray-400">41</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/eraser_clone/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">101.18 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">101.18 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">4/24/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">411</span>
+                                </td>
+                            </tr>
+                        
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="407">
+                                <td class="py-3 px-4 text-gray-400">42</td>
+                                <td class="py-3 px-4 text-gray-300 font-mono text-sm">/Users/mchinnappan/Library/Caches/pip/http-v2/f/1/5/7/0/f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body</td>
+                                <td class="py-3 px-4 text-right text-blue-400 font-semibold">100.1 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">100.1 MB</td>
+                                <td class="py-3 px-4 text-right text-gray-400">4/28/2025</td>
+                                <td class="py-3 px-4 text-right">
+                                    <span class="px-2 py-1 rounded bg-red-900 text-red-200">407</span>
+                                </td>
+                            </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Cleanup Script -->
+        <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <h2 class="text-xl font-bold text-white mb-4">🗑️ Cleanup Script</h2>
+            <p class="text-gray-400 mb-4">
+                This script will delete 42 files and free up approximately 8.52 GB.
+                <strong class="text-yellow-400">⚠️ Use with caution!</strong> The script includes a confirmation prompt.
+            </p>
+            <div class="relative">
+                <button onclick="copyScript()" class="absolute top-4 right-4 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm font-semibold transition z-10">
+                    📋 Copy Script
+                </button>
+                <pre class="bg-gray-900 text-gray-300 p-6 rounded-lg overflow-x-auto border border-gray-700"><code id="cleanupScript">#!/bin/bash
+
+# Disk Cleanup Script
+# Generated on: 2026-06-09T19:59:17.534Z
+# Files older than: 0 months
+
+echo "⚠️  WARNING: This will delete the following files:"
+echo "Total files: 42"
+echo "Total space to free: 8.52 GB"
+echo ""
+read -p "Are you sure you want to continue? (yes/no): " confirmation
+
+if [ "$confirmation" != "yes" ]; then
+    echo "❌ Cleanup cancelled."
+    exit 0
+fi
+
+echo "🗑️  Starting cleanup..."
+deleted_count=0
+deleted_size=0
+
+# File 1: rootfs.img.zst (2.05 GB)
+if [ -f "/Users/mchinnappan/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img.zst" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img.zst")
+    rm -f "/Users/mchinnappan/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img.zst"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img.zst"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img.zst"
+    fi
+fi
+
+# File 2: Docker.raw (1021.92 MB)
+if [ -f "/Users/mchinnappan/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw")
+    rm -f "/Users/mchinnappan/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw"
+    fi
+fi
+
+# File 3: Electron Framework (277.45 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/com.electron.ollama.ShipIt/update.5z5VICA/Ollama.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/com.electron.ollama.ShipIt/update.5z5VICA/Ollama.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/Library/Caches/com.electron.ollama.ShipIt/update.5z5VICA/Ollama.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/com.electron.ollama.ShipIt/update.5z5VICA/Ollama.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/com.electron.ollama.ShipIt/update.5z5VICA/Ollama.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 4: 838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body (240.89 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/pip/http-v2/8/3/8/b/8/838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/pip/http-v2/8/3/8/b/8/838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body")
+    rm -f "/Users/mchinnappan/Library/Caches/pip/http-v2/8/3/8/b/8/838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/pip/http-v2/8/3/8/b/8/838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/pip/http-v2/8/3/8/b/8/838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body"
+    fi
+fi
+
+# File 5: app.asar (240.3 MB)
+if [ -f "/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Resources/app.asar" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Resources/app.asar")
+    rm -f "/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Resources/app.asar"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Resources/app.asar"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Resources/app.asar"
+    fi
+fi
+
+# File 6: claude (217.88 MB)
+if [ -f "/Users/mchinnappan/Library/Application Support/Claude/claude-code-vm/2.1.87/claude" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Application Support/Claude/claude-code-vm/2.1.87/claude")
+    rm -f "/Users/mchinnappan/Library/Application Support/Claude/claude-code-vm/2.1.87/claude"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Application Support/Claude/claude-code-vm/2.1.87/claude"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Application Support/Claude/claude-code-vm/2.1.87/claude"
+    fi
+fi
+
+# File 7: 0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body (207.65 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/pip/http-v2/0/c/b/c/9/0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/pip/http-v2/0/c/b/c/9/0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body")
+    rm -f "/Users/mchinnappan/Library/Caches/pip/http-v2/0/c/b/c/9/0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/pip/http-v2/0/c/b/c/9/0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/pip/http-v2/0/c/b/c/9/0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body"
+    fi
+fi
+
+# File 8: SOQL Query Visualizer-1.0.0-x64.dmg (192.8 MB)
+if [ -f "/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-x64.dmg" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-x64.dmg")
+    rm -f "/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-x64.dmg"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-x64.dmg"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-x64.dmg"
+    fi
+fi
+
+# File 9: SOQL Query Visualizer-1.0.0-arm64.dmg (187.5 MB)
+if [ -f "/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-arm64.dmg" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-arm64.dmg")
+    rm -f "/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-arm64.dmg"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-arm64.dmg"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-arm64.dmg"
+    fi
+fi
+
+# File 10: Ollama-darwin.zip (169.03 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/ollama/updates/dc61948df9e198784183c0b9fc8e1e4ca32372c21548172c0a4ba7a98dbdc04a/Ollama-darwin.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/ollama/updates/dc61948df9e198784183c0b9fc8e1e4ca32372c21548172c0a4ba7a98dbdc04a/Ollama-darwin.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/ollama/updates/dc61948df9e198784183c0b9fc8e1e4ca32372c21548172c0a4ba7a98dbdc04a/Ollama-darwin.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/ollama/updates/dc61948df9e198784183c0b9fc8e1e4ca32372c21548172c0a4ba7a98dbdc04a/Ollama-darwin.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/ollama/updates/dc61948df9e198784183c0b9fc8e1e4ca32372c21548172c0a4ba7a98dbdc04a/Ollama-darwin.zip"
+    fi
+fi
+
+# File 11: Electron Framework (167.24 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/com.microsoft.VSCode.ShipIt/update.1PUO7qc/Visual Studio Code.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/com.microsoft.VSCode.ShipIt/update.1PUO7qc/Visual Studio Code.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/Library/Caches/com.microsoft.VSCode.ShipIt/update.1PUO7qc/Visual Studio Code.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/com.microsoft.VSCode.ShipIt/update.1PUO7qc/Visual Studio Code.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/com.microsoft.VSCode.ShipIt/update.1PUO7qc/Visual Studio Code.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 12: Electron Framework (160.24 MB)
+if [ -f "/Users/mchinnappan/rest_app/MC-API-Tester-darwin-x64/MC-API-Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/rest_app/MC-API-Tester-darwin-x64/MC-API-Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/rest_app/MC-API-Tester-darwin-x64/MC-API-Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/rest_app/MC-API-Tester-darwin-x64/MC-API-Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/rest_app/MC-API-Tester-darwin-x64/MC-API-Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 13: Electron Framework (152.92 MB)
+if [ -f "/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 14: chrome-headless-shell (150.48 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell")
+    rm -f "/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+    fi
+fi
+
+# File 15: chrome-headless-shell (149.41 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell")
+    rm -f "/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+    fi
+fi
+
+# File 16: Electron Framework (145.29 MB)
+if [ -f "/Users/mchinnappan/app-dev/newloader/dist/mac/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/newloader/dist/mac/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/app-dev/newloader/dist/mac/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/newloader/dist/mac/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/newloader/dist/mac/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 17: linux-kernel.json (142.92 MB)
+if [ -f "/Users/mchinnappan/rag-vectors/linux-kernel.json" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/rag-vectors/linux-kernel.json")
+    rm -f "/Users/mchinnappan/rag-vectors/linux-kernel.json"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/rag-vectors/linux-kernel.json"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/rag-vectors/linux-kernel.json"
+    fi
+fi
+
+# File 18: Electron Framework (142.92 MB)
+if [ -f "/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 19: Electron Framework (137.87 MB)
+if [ -f "/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 20: Electron Framework (130.96 MB)
+if [ -f "/Users/mchinnappan/app-dev/newloader/dist/mac-arm64/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/newloader/dist/mac-arm64/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/app-dev/newloader/dist/mac-arm64/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/newloader/dist/mac-arm64/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/newloader/dist/mac-arm64/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 21: Electron Framework (130.96 MB)
+if [ -f "/Users/mchinnappan/sf-dashboard/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/sf-dashboard/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework")
+    rm -f "/Users/mchinnappan/sf-dashboard/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/sf-dashboard/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/sf-dashboard/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+    fi
+fi
+
+# File 22: 1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628 (122.82 MB)
+if [ -f "/Users/mchinnappan/Library/Application Support/Google/Chrome/component_crx_cache/1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Application Support/Google/Chrome/component_crx_cache/1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628")
+    rm -f "/Users/mchinnappan/Library/Application Support/Google/Chrome/component_crx_cache/1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Application Support/Google/Chrome/component_crx_cache/1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Application Support/Google/Chrome/component_crx_cache/1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628"
+    fi
+fi
+
+# File 23: node (115.98 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/ms-playwright-go/1.50.1/node" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/ms-playwright-go/1.50.1/node")
+    rm -f "/Users/mchinnappan/Library/Caches/ms-playwright-go/1.50.1/node"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/ms-playwright-go/1.50.1/node"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/ms-playwright-go/1.50.1/node"
+    fi
+fi
+
+# File 24: Salesforce-Metadata-Comparer-1.0.1.dmg (114.21 MB)
+if [ -f "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1.dmg" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1.dmg")
+    rm -f "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1.dmg"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1.dmg"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1.dmg"
+    fi
+fi
+
+# File 25: 30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin (112.73 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/SiriTTS/BNNSModels/24G720/30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/SiriTTS/BNNSModels/24G720/30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin")
+    rm -f "/Users/mchinnappan/Library/Caches/SiriTTS/BNNSModels/24G720/30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/SiriTTS/BNNSModels/24G720/30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/SiriTTS/BNNSModels/24G720/30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin"
+    fi
+fi
+
+# File 26: Salesforce-Metadata-Comparer-1.0.1-mac.zip (109.99 MB)
+if [ -f "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-mac.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-mac.zip")
+    rm -f "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-mac.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-mac.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-mac.zip"
+    fi
+fi
+
+# File 27: Salesforce-Metadata-Comparer-1.0.1-arm64.dmg (109.79 MB)
+if [ -f "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64.dmg" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64.dmg")
+    rm -f "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64.dmg"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64.dmg"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64.dmg"
+    fi
+fi
+
+# File 28: stockfish-18.wasm (107.77 MB)
+if [ -f "/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18.wasm" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18.wasm")
+    rm -f "/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18.wasm"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18.wasm"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18.wasm"
+    fi
+fi
+
+# File 29: stockfish-18-single.wasm (107.76 MB)
+if [ -f "/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18-single.wasm" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18-single.wasm")
+    rm -f "/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18-single.wasm"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18-single.wasm"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18-single.wasm"
+    fi
+fi
+
+# File 30: electron-v38.1.2-darwin-arm64.zip (107.26 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/electron/28b94bdb863cef7d52905aeb81fad2e7640dfeb8ecae99bbdd42d2555cd6c8ea/electron-v38.1.2-darwin-arm64.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/electron/28b94bdb863cef7d52905aeb81fad2e7640dfeb8ecae99bbdd42d2555cd6c8ea/electron-v38.1.2-darwin-arm64.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/electron/28b94bdb863cef7d52905aeb81fad2e7640dfeb8ecae99bbdd42d2555cd6c8ea/electron-v38.1.2-darwin-arm64.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/electron/28b94bdb863cef7d52905aeb81fad2e7640dfeb8ecae99bbdd42d2555cd6c8ea/electron-v38.1.2-darwin-arm64.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/electron/28b94bdb863cef7d52905aeb81fad2e7640dfeb8ecae99bbdd42d2555cd6c8ea/electron-v38.1.2-darwin-arm64.zip"
+    fi
+fi
+
+# File 31: electron-v38.3.0-darwin-arm64.zip (106.95 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/electron/feab69b8d914efedcebcd24c4d622eb8dd4b29a55f3ea6130b100bdfa33ed776/electron-v38.3.0-darwin-arm64.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/electron/feab69b8d914efedcebcd24c4d622eb8dd4b29a55f3ea6130b100bdfa33ed776/electron-v38.3.0-darwin-arm64.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/electron/feab69b8d914efedcebcd24c4d622eb8dd4b29a55f3ea6130b100bdfa33ed776/electron-v38.3.0-darwin-arm64.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/electron/feab69b8d914efedcebcd24c4d622eb8dd4b29a55f3ea6130b100bdfa33ed776/electron-v38.3.0-darwin-arm64.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/electron/feab69b8d914efedcebcd24c4d622eb8dd4b29a55f3ea6130b100bdfa33ed776/electron-v38.3.0-darwin-arm64.zip"
+    fi
+fi
+
+# File 32: electron-v37.2.5-darwin-arm64.zip (105.98 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/electron/c1502b845a6271a4ecb2ce895c84efdc1bd165e3d13533bb0648a9cc3c549ff5/electron-v37.2.5-darwin-arm64.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/electron/c1502b845a6271a4ecb2ce895c84efdc1bd165e3d13533bb0648a9cc3c549ff5/electron-v37.2.5-darwin-arm64.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/electron/c1502b845a6271a4ecb2ce895c84efdc1bd165e3d13533bb0648a9cc3c549ff5/electron-v37.2.5-darwin-arm64.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/electron/c1502b845a6271a4ecb2ce895c84efdc1bd165e3d13533bb0648a9cc3c549ff5/electron-v37.2.5-darwin-arm64.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/electron/c1502b845a6271a4ecb2ce895c84efdc1bd165e3d13533bb0648a9cc3c549ff5/electron-v37.2.5-darwin-arm64.zip"
+    fi
+fi
+
+# File 33: electron-v37.2.6-darwin-arm64.zip (105.93 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/electron/3358f5de86c2412d156d0b070be4c4149d9cf892105a2f6b8b489ed7aa5012b3/electron-v37.2.6-darwin-arm64.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/electron/3358f5de86c2412d156d0b070be4c4149d9cf892105a2f6b8b489ed7aa5012b3/electron-v37.2.6-darwin-arm64.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/electron/3358f5de86c2412d156d0b070be4c4149d9cf892105a2f6b8b489ed7aa5012b3/electron-v37.2.6-darwin-arm64.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/electron/3358f5de86c2412d156d0b070be4c4149d9cf892105a2f6b8b489ed7aa5012b3/electron-v37.2.6-darwin-arm64.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/electron/3358f5de86c2412d156d0b070be4c4149d9cf892105a2f6b8b489ed7aa5012b3/electron-v37.2.6-darwin-arm64.zip"
+    fi
+fi
+
+# File 34: Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip (105.5 MB)
+if [ -f "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip")
+    rm -f "/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip"
+    fi
+fi
+
+# File 35: electron-v30.5.1-win32-arm64.zip (105.41 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/electron/electron-v30.5.1-win32-arm64.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/electron/electron-v30.5.1-win32-arm64.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/electron/electron-v30.5.1-win32-arm64.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/electron/electron-v30.5.1-win32-arm64.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/electron/electron-v30.5.1-win32-arm64.zip"
+    fi
+fi
+
+# File 36: electron-v36.4.0-darwin-arm64.zip (103.93 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/electron/7d1e7009d3a04c31455036ceb10f0c60a8276ba51c12a286299194afbd2048bd/electron-v36.4.0-darwin-arm64.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/electron/7d1e7009d3a04c31455036ceb10f0c60a8276ba51c12a286299194afbd2048bd/electron-v36.4.0-darwin-arm64.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/electron/7d1e7009d3a04c31455036ceb10f0c60a8276ba51c12a286299194afbd2048bd/electron-v36.4.0-darwin-arm64.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/electron/7d1e7009d3a04c31455036ceb10f0c60a8276ba51c12a286299194afbd2048bd/electron-v36.4.0-darwin-arm64.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/electron/7d1e7009d3a04c31455036ceb10f0c60a8276ba51c12a286299194afbd2048bd/electron-v36.4.0-darwin-arm64.zip"
+    fi
+fi
+
+# File 37: electron-v36.3.2-darwin-arm64.zip (103.93 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/electron/9556e50b631cdc58d33fad12d279ee4a01c60586eb7336881d1159b3aba0d561/electron-v36.3.2-darwin-arm64.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/electron/9556e50b631cdc58d33fad12d279ee4a01c60586eb7336881d1159b3aba0d561/electron-v36.3.2-darwin-arm64.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/electron/9556e50b631cdc58d33fad12d279ee4a01c60586eb7336881d1159b3aba0d561/electron-v36.3.2-darwin-arm64.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/electron/9556e50b631cdc58d33fad12d279ee4a01c60586eb7336881d1159b3aba0d561/electron-v36.3.2-darwin-arm64.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/electron/9556e50b631cdc58d33fad12d279ee4a01c60586eb7336881d1159b3aba0d561/electron-v36.3.2-darwin-arm64.zip"
+    fi
+fi
+
+# File 38: electron-v30.5.1-win32-x64.zip (103.79 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/electron/3fc8b100354a78e048c5a36cd89ea3c5ae19222fb41a8b533daedaae0879fe84/electron-v30.5.1-win32-x64.zip" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/electron/3fc8b100354a78e048c5a36cd89ea3c5ae19222fb41a8b533daedaae0879fe84/electron-v30.5.1-win32-x64.zip")
+    rm -f "/Users/mchinnappan/Library/Caches/electron/3fc8b100354a78e048c5a36cd89ea3c5ae19222fb41a8b533daedaae0879fe84/electron-v30.5.1-win32-x64.zip"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/electron/3fc8b100354a78e048c5a36cd89ea3c5ae19222fb41a8b533daedaae0879fe84/electron-v30.5.1-win32-x64.zip"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/electron/3fc8b100354a78e048c5a36cd89ea3c5ae19222fb41a8b533daedaae0879fe84/electron-v30.5.1-win32-x64.zip"
+    fi
+fi
+
+# File 39: app.asar (103.49 MB)
+if [ -f "/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar")
+    rm -f "/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar"
+    fi
+fi
+
+# File 40: app.asar (103.49 MB)
+if [ -f "/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar")
+    rm -f "/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar"
+    fi
+fi
+
+# File 41: next-swc.darwin-arm64.node (101.18 MB)
+if [ -f "/Users/mchinnappan/eraser_clone/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/eraser_clone/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node")
+    rm -f "/Users/mchinnappan/eraser_clone/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/eraser_clone/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/eraser_clone/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node"
+    fi
+fi
+
+# File 42: f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body (100.1 MB)
+if [ -f "/Users/mchinnappan/Library/Caches/pip/http-v2/f/1/5/7/0/f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body" ]; then
+    file_size=$(stat -f%z "/Users/mchinnappan/Library/Caches/pip/http-v2/f/1/5/7/0/f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body")
+    rm -f "/Users/mchinnappan/Library/Caches/pip/http-v2/f/1/5/7/0/f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body"
+    if [ $? -eq 0 ]; then
+        echo "✅ Deleted: /Users/mchinnappan/Library/Caches/pip/http-v2/f/1/5/7/0/f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body"
+        deleted_count=$((deleted_count + 1))
+        deleted_size=$((deleted_size + file_size))
+    else
+        echo "❌ Failed to delete: /Users/mchinnappan/Library/Caches/pip/http-v2/f/1/5/7/0/f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body"
+    fi
+fi
+
+echo ""
+echo "✨ Cleanup complete!"
+echo "Files deleted: $deleted_count"
+echo "Space freed: $(( deleted_size / 1048576 )) MB"
+</code></pre>
+            </div>
+            <div class="mt-4 bg-yellow-900/20 border border-yellow-700 rounded-lg p-4">
+                <p class="text-yellow-300 text-sm">
+                    <strong>💡 Usage:</strong><br>
+                    1. Copy the script above<br>
+                    2. Save it to a file (e.g., <code>cleanup.sh</code>)<br>
+                    3. Make it executable: <code>chmod +x cleanup.sh</code><br>
+                    4. Run it: <code>./cleanup.sh</code>
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
+            <p>Generated by Disk Storage Manager | 6/9/2026, 3:59:17 PM</p>
+        </footer>
+    </div>
+
+    <script>
+        // Chart.js default config
+        Chart.defaults.color = '#9CA3AF';
+        Chart.defaults.borderColor = '#374151';
+
+        // Disk Usage Horizontal Bar
+        const diskBarCtx = document.getElementById('diskBarChart').getContext('2d');
+        const totalBytes = 245107195904;
+        const cleanableBytes = 9147314176;
+        const usedOtherBytes = 243520569344 - cleanableBytes;
+        const availBytes = 1586626560;
+        new Chart(diskBarCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Disk'],
+                datasets: [
+                    {
+                        label: 'Used',
+                        data: [usedOtherBytes],
+                        backgroundColor: '#EF4444',
+                        borderWidth: 0,
+                        borderRadius: 0
+                    },
+                    {
+                        label: 'Cleanable',
+                        data: [cleanableBytes],
+                        backgroundColor: '#8B5CF6',
+                        borderWidth: 0,
+                        borderRadius: 0
+                    },
+                    {
+                        label: 'Available',
+                        data: [availBytes],
+                        backgroundColor: '#10B981',
+                        borderWidth: 0,
+                        borderRadius: 0
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) {
+                                const gb = (ctx.parsed.x / 1073741824).toFixed(2);
+                                const pct = ((ctx.parsed.x / totalBytes) * 100).toFixed(1);
+                                return ctx.dataset.label + ': ' + gb + ' GB (' + pct + '%)';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                        display: false,
+                        max: totalBytes
+                    },
+                    y: {
+                        stacked: true,
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // File Type Chart
+        const fileTypeCtx = document.getElementById('fileTypeChart').getContext('2d');
+        new Chart(fileTypeCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ["no extension",".zst",".zip",".raw",".dmg",".body",".asar",".wasm",".json",".bin"],
+                datasets: [{
+                    data: ["2.15","2.05","1.20","1.00","0.59","0.54","0.44","0.21","0.14","0.11"],
+                    backgroundColor: [
+                        '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6',
+                        '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#1F2937'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { color: '#9CA3AF', padding: 15 }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + ' GB';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Age Distribution Chart
+        const ageCtx = document.getElementById('ageChart').getContext('2d');
+        new Chart(ageCtx, {
+            type: 'bar',
+            data: {
+                labels: ["0-3 months","3-6 months","6-12 months","1-2 years","2+ years"],
+                datasets: [{
+                    label: 'Number of Files',
+                    data: [12,0,19,11,0],
+                    backgroundColor: '#3B82F6',
+                    borderColor: '#2563EB',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#9CA3AF' },
+                        grid: { color: '#374151' }
+                    },
+                    x: {
+                        ticks: { color: '#9CA3AF' },
+                        grid: { color: '#374151' }
+                    }
+                }
+            }
+        });
+
+        // Copy script function
+        function copyScript() {
+            const script = document.getElementById('cleanupScript').textContent;
+            navigator.clipboard.writeText(script).then(() => {
+                alert('✅ Script copied to clipboard!');
+            });
+        }
+
+        // Download CSV function
+        function downloadCSV() {
+            const csvContent = "Disk Storage Report\n\nDISK USAGE SUMMARY\nMetric,Value\nTotal Size,228.27 GB\nUsed Space,226.8 GB\nAvailable Space,1.48 GB\nUsed Percentage,99%\n\nFILE TYPE STATISTICS\nExtension,Count,Total Size,Percentage\nno extension,14,2.15 GB,25.25%\n.zst,1,2.05 GB,24.06%\n.zip,11,1.2 GB,14.07%\n.raw,1,1021.92 MB,11.71%\n.dmg,4,604.3 MB,6.93%\n.body,3,548.64 MB,6.29%\n.asar,3,447.28 MB,5.13%\n.wasm,2,215.54 MB,2.47%\n.json,1,142.92 MB,1.64%\n.bin,1,112.73 MB,1.29%\n.node,1,101.18 MB,1.16%\n\nLARGE FILES\nPath,Disk Size,Logical Size,Modified Date,Age (days),Type\n\"/Users/mchinnappan/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img.zst\",2.05 GB,2.05 GB,2026-04-01,69,.zst\n\"/Users/mchinnappan/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw\",1021.92 MB,1 TB,2026-04-03,67,.raw\n\"/Users/mchinnappan/Library/Caches/com.electron.ollama.ShipIt/update.5z5VICA/Ollama.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",277.45 MB,277.45 MB,2025-06-26,348,no extension\n\"/Users/mchinnappan/Library/Caches/pip/http-v2/8/3/8/b/8/838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body\",240.89 MB,240.89 MB,2025-04-28,407,.body\n\"/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Resources/app.asar\",240.3 MB,240.3 MB,2025-06-04,370,.asar\n\"/Users/mchinnappan/Library/Application Support/Claude/claude-code-vm/2.1.87/claude\",217.88 MB,217.88 MB,2026-03-31,70,no extension\n\"/Users/mchinnappan/Library/Caches/pip/http-v2/0/c/b/c/9/0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body\",207.65 MB,207.65 MB,2025-04-29,406,.body\n\"/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-x64.dmg\",192.8 MB,192.79 MB,2025-06-20,354,.dmg\n\"/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-arm64.dmg\",187.5 MB,187.5 MB,2025-06-20,354,.dmg\n\"/Users/mchinnappan/Library/Caches/ollama/updates/dc61948df9e198784183c0b9fc8e1e4ca32372c21548172c0a4ba7a98dbdc04a/Ollama-darwin.zip\",169.03 MB,169.03 MB,2026-06-08,0,.zip\n\"/Users/mchinnappan/Library/Caches/com.microsoft.VSCode.ShipIt/update.1PUO7qc/Visual Studio Code.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",167.24 MB,167.24 MB,2026-06-09,0,no extension\n\"/Users/mchinnappan/rest_app/MC-API-Tester-darwin-x64/MC-API-Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",160.24 MB,160.24 MB,2025-06-04,370,no extension\n\"/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",152.92 MB,152.92 MB,2025-09-23,259,no extension\n\"/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell\",150.48 MB,150.48 MB,2026-05-30,9,no extension\n\"/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell\",149.41 MB,149.41 MB,2026-05-03,37,no extension\n\"/Users/mchinnappan/app-dev/newloader/dist/mac/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",145.29 MB,145.29 MB,2025-09-02,280,no extension\n\"/Users/mchinnappan/rag-vectors/linux-kernel.json\",142.92 MB,142.92 MB,2026-03-29,72,.json\n\"/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",142.92 MB,142.92 MB,2025-06-04,370,no extension\n\"/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",137.87 MB,137.86 MB,2025-09-23,259,no extension\n\"/Users/mchinnappan/app-dev/newloader/dist/mac-arm64/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",130.96 MB,130.96 MB,2025-09-02,280,no extension\n\"/Users/mchinnappan/sf-dashboard/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework\",130.96 MB,130.96 MB,2025-06-06,368,no extension\n\"/Users/mchinnappan/Library/Application Support/Google/Chrome/component_crx_cache/1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628\",122.82 MB,122.82 MB,2026-05-03,37,no extension\n\"/Users/mchinnappan/Library/Caches/ms-playwright-go/1.50.1/node\",115.98 MB,115.98 MB,2025-06-17,357,no extension\n\"/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1.dmg\",114.21 MB,114.21 MB,2025-09-23,259,.dmg\n\"/Users/mchinnappan/Library/Caches/SiriTTS/BNNSModels/24G720/30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin\",112.73 MB,112.73 MB,2026-05-26,14,.bin\n\"/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-mac.zip\",109.99 MB,109.99 MB,2025-09-23,259,.zip\n\"/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64.dmg\",109.79 MB,109.79 MB,2025-09-23,259,.dmg\n\"/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18.wasm\",107.77 MB,107.77 MB,2026-06-08,1,.wasm\n\"/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18-single.wasm\",107.76 MB,107.76 MB,2026-06-08,1,.wasm\n\"/Users/mchinnappan/Library/Caches/electron/28b94bdb863cef7d52905aeb81fad2e7640dfeb8ecae99bbdd42d2555cd6c8ea/electron-v38.1.2-darwin-arm64.zip\",107.26 MB,107.26 MB,2025-09-18,264,.zip\n\"/Users/mchinnappan/Library/Caches/electron/feab69b8d914efedcebcd24c4d622eb8dd4b29a55f3ea6130b100bdfa33ed776/electron-v38.3.0-darwin-arm64.zip\",106.95 MB,106.95 MB,2025-10-19,233,.zip\n\"/Users/mchinnappan/Library/Caches/electron/c1502b845a6271a4ecb2ce895c84efdc1bd165e3d13533bb0648a9cc3c549ff5/electron-v37.2.5-darwin-arm64.zip\",105.98 MB,105.98 MB,2025-08-25,288,.zip\n\"/Users/mchinnappan/Library/Caches/electron/3358f5de86c2412d156d0b070be4c4149d9cf892105a2f6b8b489ed7aa5012b3/electron-v37.2.6-darwin-arm64.zip\",105.93 MB,105.93 MB,2025-08-15,298,.zip\n\"/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip\",105.5 MB,105.5 MB,2025-09-23,259,.zip\n\"/Users/mchinnappan/Library/Caches/electron/electron-v30.5.1-win32-arm64.zip\",105.41 MB,105.41 MB,2025-06-20,354,.zip\n\"/Users/mchinnappan/Library/Caches/electron/7d1e7009d3a04c31455036ceb10f0c60a8276ba51c12a286299194afbd2048bd/electron-v36.4.0-darwin-arm64.zip\",103.93 MB,103.93 MB,2025-06-06,368,.zip\n\"/Users/mchinnappan/Library/Caches/electron/9556e50b631cdc58d33fad12d279ee4a01c60586eb7336881d1159b3aba0d561/electron-v36.3.2-darwin-arm64.zip\",103.93 MB,103.93 MB,2025-06-03,371,.zip\n\"/Users/mchinnappan/Library/Caches/electron/3fc8b100354a78e048c5a36cd89ea3c5ae19222fb41a8b533daedaae0879fe84/electron-v30.5.1-win32-x64.zip\",103.79 MB,103.79 MB,2025-06-03,371,.zip\n\"/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar\",103.49 MB,103.49 MB,2025-09-23,259,.asar\n\"/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar\",103.49 MB,103.49 MB,2025-09-23,259,.asar\n\"/Users/mchinnappan/eraser_clone/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node\",101.18 MB,101.18 MB,2025-04-24,411,.node\n\"/Users/mchinnappan/Library/Caches/pip/http-v2/f/1/5/7/0/f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body\",100.1 MB,100.1 MB,2025-04-28,407,.body\n";
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'disk-storage-report-' + new Date().toISOString().split('T')[0] + '.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Filter files function
+        function filterFiles() {
+            const months = parseInt(document.getElementById('ageFilter').value);
+            const minDays = months * 30;
+            let visible = 0;
+            document.querySelectorAll('.file-row').forEach(row => {
+                const age = parseInt(row.dataset.ageDays);
+                const show = age >= minDays;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            document.getElementById('visibleCount').textContent = visible + ' files shown';
+        }
+    </script>
+</body>
+</html>

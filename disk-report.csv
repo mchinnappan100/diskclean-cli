@@ -1,0 +1,67 @@
+Disk Storage Report
+
+DISK USAGE SUMMARY
+Metric,Value
+Total Size,228.27 GB
+Used Space,226.8 GB
+Available Space,1.48 GB
+Used Percentage,99%
+
+FILE TYPE STATISTICS
+Extension,Count,Total Size,Percentage
+no extension,14,2.15 GB,25.25%
+.zst,1,2.05 GB,24.06%
+.zip,11,1.2 GB,14.07%
+.raw,1,1021.92 MB,11.71%
+.dmg,4,604.3 MB,6.93%
+.body,3,548.64 MB,6.29%
+.asar,3,447.28 MB,5.13%
+.wasm,2,215.54 MB,2.47%
+.json,1,142.92 MB,1.64%
+.bin,1,112.73 MB,1.29%
+.node,1,101.18 MB,1.16%
+
+LARGE FILES
+Path,Disk Size,Logical Size,Modified Date,Age (days),Type
+"/Users/mchinnappan/Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img.zst",2.05 GB,2.05 GB,2026-04-01,69,.zst
+"/Users/mchinnappan/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw",1021.92 MB,1 TB,2026-04-03,67,.raw
+"/Users/mchinnappan/Library/Caches/com.electron.ollama.ShipIt/update.5z5VICA/Ollama.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",277.45 MB,277.45 MB,2025-06-26,348,no extension
+"/Users/mchinnappan/Library/Caches/pip/http-v2/8/3/8/b/8/838b8a1180633e910635f695f44e815ad6bf9fd381dd5b4bbf584697.body",240.89 MB,240.89 MB,2025-04-28,407,.body
+"/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Resources/app.asar",240.3 MB,240.3 MB,2025-06-04,370,.asar
+"/Users/mchinnappan/Library/Application Support/Claude/claude-code-vm/2.1.87/claude",217.88 MB,217.88 MB,2026-03-31,70,no extension
+"/Users/mchinnappan/Library/Caches/pip/http-v2/0/c/b/c/9/0cbc9baa756f433faf984847ffc28fe37fa6e30a97567de704dbe211.body",207.65 MB,207.65 MB,2025-04-29,406,.body
+"/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-x64.dmg",192.8 MB,192.79 MB,2025-06-20,354,.dmg
+"/Users/mchinnappan/myMac-Apps/sfq/SOQL Query Visualizer-1.0.0-arm64.dmg",187.5 MB,187.5 MB,2025-06-20,354,.dmg
+"/Users/mchinnappan/Library/Caches/ollama/updates/dc61948df9e198784183c0b9fc8e1e4ca32372c21548172c0a4ba7a98dbdc04a/Ollama-darwin.zip",169.03 MB,169.03 MB,2026-06-08,0,.zip
+"/Users/mchinnappan/Library/Caches/com.microsoft.VSCode.ShipIt/update.1PUO7qc/Visual Studio Code.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",167.24 MB,167.24 MB,2026-06-09,0,no extension
+"/Users/mchinnappan/rest_app/MC-API-Tester-darwin-x64/MC-API-Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",160.24 MB,160.24 MB,2025-06-04,370,no extension
+"/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",152.92 MB,152.92 MB,2025-09-23,259,no extension
+"/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell",150.48 MB,150.48 MB,2026-05-30,9,no extension
+"/Users/mchinnappan/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell",149.41 MB,149.41 MB,2026-05-03,37,no extension
+"/Users/mchinnappan/app-dev/newloader/dist/mac/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",145.29 MB,145.29 MB,2025-09-02,280,no extension
+"/Users/mchinnappan/rag-vectors/linux-kernel.json",142.92 MB,142.92 MB,2026-03-29,72,.json
+"/Users/mchinnappan/rest_app/dist/mas-arm64/MC API Tester.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",142.92 MB,142.92 MB,2025-06-04,370,no extension
+"/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",137.87 MB,137.86 MB,2025-09-23,259,no extension
+"/Users/mchinnappan/app-dev/newloader/dist/mac-arm64/SalesforceMigrationTool.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",130.96 MB,130.96 MB,2025-09-02,280,no extension
+"/Users/mchinnappan/sf-dashboard/node_modules/electron/dist/Electron.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework",130.96 MB,130.96 MB,2025-06-06,368,no extension
+"/Users/mchinnappan/Library/Application Support/Google/Chrome/component_crx_cache/1e4e948dd17527e0b0dfe23c4a7644d844f3f4ce78d67400eaa7b84d765f5628",122.82 MB,122.82 MB,2026-05-03,37,no extension
+"/Users/mchinnappan/Library/Caches/ms-playwright-go/1.50.1/node",115.98 MB,115.98 MB,2025-06-17,357,no extension
+"/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1.dmg",114.21 MB,114.21 MB,2025-09-23,259,.dmg
+"/Users/mchinnappan/Library/Caches/SiriTTS/BNNSModels/24G720/30882ef2-bdc0-4e2b-bf3b-894e2db897f5.bin",112.73 MB,112.73 MB,2026-05-26,14,.bin
+"/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-mac.zip",109.99 MB,109.99 MB,2025-09-23,259,.zip
+"/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64.dmg",109.79 MB,109.79 MB,2025-09-23,259,.dmg
+"/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18.wasm",107.77 MB,107.77 MB,2026-06-08,1,.wasm
+"/Users/mchinnappan/my-games/chess/node_modules/stockfish/bin/stockfish-18-single.wasm",107.76 MB,107.76 MB,2026-06-08,1,.wasm
+"/Users/mchinnappan/Library/Caches/electron/28b94bdb863cef7d52905aeb81fad2e7640dfeb8ecae99bbdd42d2555cd6c8ea/electron-v38.1.2-darwin-arm64.zip",107.26 MB,107.26 MB,2025-09-18,264,.zip
+"/Users/mchinnappan/Library/Caches/electron/feab69b8d914efedcebcd24c4d622eb8dd4b29a55f3ea6130b100bdfa33ed776/electron-v38.3.0-darwin-arm64.zip",106.95 MB,106.95 MB,2025-10-19,233,.zip
+"/Users/mchinnappan/Library/Caches/electron/c1502b845a6271a4ecb2ce895c84efdc1bd165e3d13533bb0648a9cc3c549ff5/electron-v37.2.5-darwin-arm64.zip",105.98 MB,105.98 MB,2025-08-25,288,.zip
+"/Users/mchinnappan/Library/Caches/electron/3358f5de86c2412d156d0b070be4c4149d9cf892105a2f6b8b489ed7aa5012b3/electron-v37.2.6-darwin-arm64.zip",105.93 MB,105.93 MB,2025-08-15,298,.zip
+"/Users/mchinnappan/app-dev/meta-compare/dist/Salesforce-Metadata-Comparer-1.0.1-arm64-mac.zip",105.5 MB,105.5 MB,2025-09-23,259,.zip
+"/Users/mchinnappan/Library/Caches/electron/electron-v30.5.1-win32-arm64.zip",105.41 MB,105.41 MB,2025-06-20,354,.zip
+"/Users/mchinnappan/Library/Caches/electron/7d1e7009d3a04c31455036ceb10f0c60a8276ba51c12a286299194afbd2048bd/electron-v36.4.0-darwin-arm64.zip",103.93 MB,103.93 MB,2025-06-06,368,.zip
+"/Users/mchinnappan/Library/Caches/electron/9556e50b631cdc58d33fad12d279ee4a01c60586eb7336881d1159b3aba0d561/electron-v36.3.2-darwin-arm64.zip",103.93 MB,103.93 MB,2025-06-03,371,.zip
+"/Users/mchinnappan/Library/Caches/electron/3fc8b100354a78e048c5a36cd89ea3c5ae19222fb41a8b533daedaae0879fe84/electron-v30.5.1-win32-x64.zip",103.79 MB,103.79 MB,2025-06-03,371,.zip
+"/Users/mchinnappan/app-dev/meta-compare/dist/mac/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar",103.49 MB,103.49 MB,2025-09-23,259,.asar
+"/Users/mchinnappan/app-dev/meta-compare/dist/mac-arm64/Salesforce-Metadata-Comparer.app/Contents/Resources/app.asar",103.49 MB,103.49 MB,2025-09-23,259,.asar
+"/Users/mchinnappan/eraser_clone/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node",101.18 MB,101.18 MB,2025-04-24,411,.node
+"/Users/mchinnappan/Library/Caches/pip/http-v2/f/1/5/7/0/f1570ef0398c0ac50ca8b278856fa37f6b1575e8a6ab825ed2bc1a70.body",100.1 MB,100.1 MB,2025-04-28,407,.body

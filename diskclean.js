@@ -3,7 +3,7 @@
 const { program } = require('commander');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, execFileSync } = require('child_process');
 const os = require('os');
 
 // Configuration
@@ -21,16 +21,26 @@ function formatBytes(bytes) {
 
 function getDiskUsage() {
   try {
-    const output = execSync('df -h /').toString();
+    // Use -k (1K blocks) for raw numbers so we can compute used = total - available.
+    // df -h "Used" is per-APFS-volume and is misleadingly small; Capacity% uses the
+    // full container, so deriving used from total-available is the accurate figure.
+    const output = execSync('df -k /').toString();
     const lines = output.split('\n');
     if (lines.length > 1) {
       const parts = lines[1].split(/\s+/);
+      const totalBytes = parseInt(parts[1]) * 1024;
+      const availBytes = parseInt(parts[3]) * 1024;
+      const usedBytes  = totalBytes - availBytes;
+      const usedPercent = Math.round((usedBytes / totalBytes) * 100);
       return {
         filesystem: parts[0],
-        size: parts[1],
-        used: parts[2],
-        available: parts[3],
-        usedPercent: parseInt(parts[4]),
+        totalBytes,
+        usedBytes,
+        availBytes,
+        size: formatBytes(totalBytes),
+        used: formatBytes(usedBytes),
+        available: formatBytes(availBytes),
+        usedPercent,
         mountPoint: parts[8] || '/'
       };
     }
@@ -40,63 +50,66 @@ function getDiskUsage() {
   return null;
 }
 
-function scanDirectory(dir, minSize = 0, olderThanDays = 0, maxDepth = 3, currentDepth = 0) {
+function scanDirectory(dir, minSize = 0, olderThanDays = 0, maxDepth = 10, includeHidden = false, currentDepth = 0) {
   const files = [];
-  
+
   if (currentDepth > maxDepth) return files;
 
   try {
     const items = fs.readdirSync(dir);
-    
+
     for (const item of items) {
+      if (!includeHidden && item.startsWith('.')) continue;
+
       try {
         const fullPath = path.join(dir, item);
-        const stats = fs.statSync(fullPath);
-        
-        // Calculate file age in days
+        const stats = fs.lstatSync(fullPath);
+
+        if (stats.isSymbolicLink()) continue;
+
         const ageInDays = (Date.now() - stats.mtime.getTime()) / (1000 * 60 * 60 * 24);
-        
-        if (stats.isFile() && stats.size >= minSize && ageInDays >= olderThanDays) {
+
+        // Use allocated blocks (actual disk usage) to avoid inflated sizes from sparse files
+        const diskSize = stats.blocks != null ? stats.blocks * 512 : stats.size;
+
+        if (stats.isFile() && diskSize >= minSize && ageInDays >= olderThanDays) {
           files.push({
             path: fullPath,
-            size: stats.size,
+            size: diskSize,
+            logicalSize: stats.size,
             modified: stats.mtime,
             accessed: stats.atime,
             ageInDays: Math.floor(ageInDays),
-            type: path.extname(fullPath) || 'no extension'
+            type: path.extname(fullPath).toLowerCase() || 'no extension'
           });
-        } else if (stats.isDirectory() && !item.startsWith('.')) {
-          // Recursively scan subdirectories
-          const subFiles = scanDirectory(fullPath, minSize, olderThanDays, maxDepth, currentDepth + 1);
+        } else if (stats.isDirectory()) {
+          const subFiles = scanDirectory(fullPath, minSize, olderThanDays, maxDepth, includeHidden, currentDepth + 1);
           files.push(...subFiles);
         }
       } catch (err) {
-        // Skip files we can't access (permission denied, etc.)
         continue;
       }
     }
   } catch (error) {
     // Skip directories we can't access
   }
-  
+
   return files;
 }
 
-function findLargeFiles(directory, minSizeMB = 100, olderThanMonths = 0, limit = 100) {
+function findLargeFiles(directory, minSizeMB = 100, olderThanMonths = 0, limit = 100, maxDepth = 10, includeHidden = false) {
   console.log(`Scanning ${directory}...`);
   console.log(`Looking for files larger than ${minSizeMB}MB`);
-  if (olderThanMonths > 0) {
-    console.log(`Filtering files older than ${olderThanMonths} months`);
-  }
-  
+  if (olderThanMonths > 0) console.log(`Filtering files older than ${olderThanMonths} months`);
+  if (includeHidden) console.log('Including hidden directories');
+
   const minSizeBytes = minSizeMB * BYTES_PER_MB;
   const olderThanDays = olderThanMonths * 30;
-  
-  const files = scanDirectory(directory, minSizeBytes, olderThanDays);
-  
-  // Sort by size descending
+
+  const files = scanDirectory(directory, minSizeBytes, olderThanDays, maxDepth, includeHidden);
+
   files.sort((a, b) => b.size - a.size);
-  
+
   return files.slice(0, limit);
 }
 
@@ -164,7 +177,7 @@ function generateDeleteScript(files, olderThanMonths) {
   script += 'echo ""\n';
   script += 'echo "✨ Cleanup complete!"\n';
   script += 'echo "Files deleted: $deleted_count"\n';
-  script += 'echo "Space freed: $(numfmt --to=iec-i --suffix=B $deleted_size)"\n';
+  script += 'echo "Space freed: $(( deleted_size / 1048576 )) MB"\n';
   
   return script;
 }
@@ -187,10 +200,10 @@ function generateCSVReport(files, diskUsage, fileTypes) {
   });
   
   csv += '\nLARGE FILES\n';
-  csv += 'Path,Size,Modified Date,Age (days),Type\n';
+  csv += 'Path,Disk Size,Logical Size,Modified Date,Age (days),Type\n';
   files.forEach(file => {
     const modifiedDate = file.modified.toISOString().split('T')[0];
-    csv += `"${file.path}",${formatBytes(file.size)},${modifiedDate},${file.ageInDays},${file.type}\n`;
+    csv += `"${file.path}",${formatBytes(file.size)},${formatBytes(file.logicalSize)},${modifiedDate},${file.ageInDays},${file.type}\n`;
   });
   
   return csv;
@@ -297,6 +310,17 @@ function generateHTMLReport(files, diskUsage, fileTypes, olderThanMonths, scanPa
             </div>
         </div>
 
+        <!-- Disk Usage Bar -->
+        <div class="bg-gray-800 rounded-xl p-6 mb-8 border border-gray-700">
+            <h2 class="text-xl font-bold text-white mb-4">📊 Disk Usage Breakdown</h2>
+            <canvas id="diskBarChart" height="60"></canvas>
+            <div class="flex gap-6 mt-4 text-sm text-gray-400">
+                <span class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-sm bg-red-500"></span>Used (${diskUsage.used} — ${diskUsage.usedPercent}%)</span>
+                <span class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-sm bg-purple-500"></span>Cleanable (${formatBytes(totalSize)})</span>
+                <span class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-sm bg-green-500"></span>Available (${diskUsage.available})</span>
+            </div>
+        </div>
+
         <!-- Filter Controls -->
         <div class="bg-gray-800 rounded-xl p-6 mb-8 border border-gray-700">
             <h2 class="text-xl font-bold text-white mb-4">🔍 Filter Options</h2>
@@ -309,7 +333,7 @@ function generateHTMLReport(files, diskUsage, fileTypes, olderThanMonths, scanPa
                     <option value="12" ${olderThanMonths === 12 ? 'selected' : ''}>12 months</option>
                     <option value="24" ${olderThanMonths === 24 ? 'selected' : ''}>24 months</option>
                 </select>
-                <span class="text-gray-400 text-sm">Note: Re-run the scan to apply filter</span>
+                <span id="visibleCount" class="text-gray-400 text-sm">${files.length} files shown</span>
             </div>
         </div>
 
@@ -372,17 +396,19 @@ function generateHTMLReport(files, diskUsage, fileTypes, olderThanMonths, scanPa
                         <tr class="border-b border-gray-700">
                             <th class="text-left py-3 px-4 text-gray-400 font-semibold">#</th>
                             <th class="text-left py-3 px-4 text-gray-400 font-semibold">File Path</th>
-                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Size</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Disk Size</th>
+                            <th class="text-right py-3 px-4 text-gray-400 font-semibold">Logical Size</th>
                             <th class="text-right py-3 px-4 text-gray-400 font-semibold">Modified</th>
                             <th class="text-right py-3 px-4 text-gray-400 font-semibold">Age (days)</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${files.map((file, index) => `
-                            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                            <tr class="file-row border-b border-gray-700 hover:bg-gray-750" data-age-days="${file.ageInDays}">
                                 <td class="py-3 px-4 text-gray-400">${index + 1}</td>
                                 <td class="py-3 px-4 text-gray-300 font-mono text-sm">${file.path}</td>
                                 <td class="py-3 px-4 text-right text-blue-400 font-semibold">${formatBytes(file.size)}</td>
+                                <td class="py-3 px-4 text-right text-gray-500 text-sm">${file.logicalSize !== file.size ? formatBytes(file.logicalSize) : '—'}</td>
                                 <td class="py-3 px-4 text-right text-gray-400">${file.modified.toLocaleDateString()}</td>
                                 <td class="py-3 px-4 text-right">
                                     <span class="px-2 py-1 rounded ${file.ageInDays > 365 ? 'bg-red-900 text-red-200' : file.ageInDays > 180 ? 'bg-yellow-900 text-yellow-200' : 'bg-green-900 text-green-200'}">${file.ageInDays}</span>
@@ -428,6 +454,70 @@ function generateHTMLReport(files, diskUsage, fileTypes, olderThanMonths, scanPa
         // Chart.js default config
         Chart.defaults.color = '#9CA3AF';
         Chart.defaults.borderColor = '#374151';
+
+        // Disk Usage Horizontal Bar
+        const diskBarCtx = document.getElementById('diskBarChart').getContext('2d');
+        const totalBytes = ${diskUsage.totalBytes};
+        const cleanableBytes = ${totalSize};
+        const usedOtherBytes = ${diskUsage.usedBytes} - cleanableBytes;
+        const availBytes = ${diskUsage.availBytes};
+        new Chart(diskBarCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Disk'],
+                datasets: [
+                    {
+                        label: 'Used',
+                        data: [usedOtherBytes],
+                        backgroundColor: '#EF4444',
+                        borderWidth: 0,
+                        borderRadius: 0
+                    },
+                    {
+                        label: 'Cleanable',
+                        data: [cleanableBytes],
+                        backgroundColor: '#8B5CF6',
+                        borderWidth: 0,
+                        borderRadius: 0
+                    },
+                    {
+                        label: 'Available',
+                        data: [availBytes],
+                        backgroundColor: '#10B981',
+                        borderWidth: 0,
+                        borderRadius: 0
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) {
+                                const gb = (ctx.parsed.x / 1073741824).toFixed(2);
+                                const pct = ((ctx.parsed.x / totalBytes) * 100).toFixed(1);
+                                return ctx.dataset.label + ': ' + gb + ' GB (' + pct + '%)';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                        display: false,
+                        max: totalBytes
+                    },
+                    y: {
+                        stacked: true,
+                        display: false
+                    }
+                }
+            }
+        });
 
         // File Type Chart
         const fileTypeCtx = document.getElementById('fileTypeChart').getContext('2d');
@@ -520,8 +610,16 @@ function generateHTMLReport(files, diskUsage, fileTypes, olderThanMonths, scanPa
 
         // Filter files function
         function filterFiles() {
-            const months = document.getElementById('ageFilter').value;
-            alert('Please re-run the scan with --older-than ' + months + ' to apply the filter.');
+            const months = parseInt(document.getElementById('ageFilter').value);
+            const minDays = months * 30;
+            let visible = 0;
+            document.querySelectorAll('.file-row').forEach(row => {
+                const age = parseInt(row.dataset.ageDays);
+                const show = age >= minDays;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            document.getElementById('visibleCount').textContent = visible + ' files shown';
         }
     </script>
 </body>
@@ -543,6 +641,9 @@ program
   .option('-s, --min-size <mb>', 'Minimum file size in MB', '100')
   .option('-o, --older-than <months>', 'Only show files older than X months', '0')
   .option('-l, --limit <number>', 'Maximum number of files to show', '100')
+  .option('--depth <number>', 'Maximum directory depth to recurse', '10')
+  .option('--include-hidden', 'Include hidden directories (e.g. ~/Library/Caches)', false)
+  .option('--no-open', 'Do not auto-open HTML report in browser')
   .option('--html <file>', 'Output HTML report file', 'disk-report.html')
   .option('--csv <file>', 'Output CSV report file', 'disk-report.csv')
   .action((options) => {
@@ -550,6 +651,8 @@ program
     const minSize = parseInt(options.minSize);
     const olderThanMonths = parseInt(options.olderThan);
     const limit = parseInt(options.limit);
+    const maxDepth = parseInt(options.depth);
+    const includeHidden = options.includeHidden;
 
     console.log('\n🔍 Starting disk storage analysis...\n');
     
@@ -566,7 +669,7 @@ program
     console.log(`   Available: ${diskUsage.available}\n`);
 
     // Find large files
-    const files = findLargeFiles(directory, minSize, olderThanMonths, limit);
+    const files = findLargeFiles(directory, minSize, olderThanMonths, limit, maxDepth, includeHidden);
     
     if (files.length === 0) {
       console.log('✨ No large files found matching the criteria.');
@@ -595,11 +698,15 @@ program
     console.log(`✅ CSV report saved: ${options.csv}`);
     
     // Open HTML report
-    console.log('\n🌐 Opening report in browser...');
-    try {
-      execSync(`open ${options.html}`);
-    } catch (error) {
-      console.log(`📄 Please open ${options.html} in your browser`);
+    if (options.open !== false) {
+      console.log('\n🌐 Opening report in browser...');
+      try {
+        execFileSync('open', [options.html]);
+      } catch (error) {
+        console.log(`📄 Please open ${options.html} in your browser`);
+      }
+    } else {
+      console.log(`\n📄 Report saved: ${options.html}`);
     }
     
     console.log('\n✨ Done!\n');
